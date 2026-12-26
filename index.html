@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>50mスプリント対決</title>
+<meta name="claude:search" content="50m走のタイムと歩数を入れて、オリジナルキャラと横視点で競走するゲーム。級の挑戦、自己ベストとのゴースト対決、見本ランキング、バッジ集めができる。">
+<style>
+:root{--bg:#eef3f1;--card:#fff;--ink:#10231d;--sub:#526660;--track:#b4472f;--line:#fff;--go:#ffd23f;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1c19;--card:#18292400;--card:#182924;--ink:#eaf4f0;--sub:#9db5ad;--track:#8f3926;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f1c19;--card:#182924;--ink:#eaf4f0;--sub:#9db5ad;--track:#8f3926;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,"Hiragino Sans",sans-serif}
+main{max-width:520px;margin:auto;padding:16px}
+h1{font-size:1.6rem;margin:0 0 12px;font-style:italic;font-weight:900}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+button,input,select{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--ink);border-radius:8px;padding:8px}
+nav button{font-size:.8rem;padding:8px 2px}
+nav button[aria-pressed=true],.go{background:var(--go);color:#10231d;font-weight:800}
+label{display:block;margin:10px 0 2px}
+input,select{width:100%;box-sizing:border-box}
+.go{width:100%;margin-top:12px}
+.track{background:var(--track);margin:14px 0;border-radius:8px;overflow:hidden}
+.lane{position:relative;height:56px;border-bottom:2px solid var(--line)}
+.lane::after{content:"";position:absolute;right:24px;top:0;bottom:0;border-left:4px dashed var(--line)}
+.run{position:absolute;top:8px;left:0;font-size:30px;line-height:40px;transform:scaleX(-1);z-index:1}
+.lane small{position:absolute;left:6px;bottom:0;color:#fff;font-size:.7rem}
+.box{background:var(--card);border-radius:8px;padding:12px;margin-top:12px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
+.stats b{display:block;font-size:1.4rem}
+table{width:100%;border-collapse:collapse}td{padding:6px;border-bottom:1px solid var(--sub)}
+.badges{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.badges div{font-size:.8rem}.badges span{display:block;font-size:2rem}
+.off span{filter:brightness(0);opacity:.3}
+video{width:100%;max-height:260px;background:#000}
+.row{display:flex;gap:6px;flex-wrap:wrap}.row button{flex:1}
+p.n{color:var(--sub);font-size:.85rem}
+</style></head><body><main>
+<h1>50mスプリント対決</h1>
+<nav id="nav"></nav>
+<section id="pick"></section>
+<div class="box" id="entry">
+<label for="f">動画を選んで対決</label><input type="file" id="f" accept="video/*"><p class="n" id="am">撮り方：ゴールの真横にiPhoneを固定し、ゴールラインを画面の中央に合わせます。カメラのそばで笛か手拍子を鳴らしてスタートします。</p>
+<video id="v" controls playsinline muted preload="auto"></video>
+<details id="manual"><summary>タイムの指定・手入力</summary>
+<label for="t">あなたのタイム(秒)</label><input id="t" type="number" step="0.01" min="4" max="60" inputmode="decimal">
+<label for="s">歩数(なくてもOK)</label><input id="s" type="number" min="10" max="200" inputmode="numeric">
+
+<div class="row"><button id="b1">−0.03秒</button><button id="b2">＋0.03秒</button></div>
+<div class="row"><button id="m1">ここがスタート</button><button id="m2">ここがゴール</button></div>
+<p class="n" id="vm"></p>
+<button class="go" id="start">この数字で対決</button></details>
+</div>
+<div id="race" aria-live="polite"></div>
+<p class="n">走るときは道路を避け、他の人が写らないように撮りましょう。記録はこのブラウザに保存されます。</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const chars={10:["🐢","のんびりコウラ"],9:["🐇","ハネ丸"],8:["🐕","ダッシュ柴"],7:["🐎","疾風ウマ吉"],6:["🐆","チータ先輩"],5:["⚡","音速ピカ太郎"]};
+chars[5][1]="音速のカミナリ";
+const G=[10.5,10,9.5,9,8.5,8,7.5,7,6.5,6,5.5,5].map((t,i)=>({n:(12-i)+"級",t,c:chars[Math.max(5,Math.min(10,Math.floor(t)))]}));
+const top=[["見本A",5.62,26],["見本B",6.10,28],["見本C",6.48,27],["見本D",7.05,30]];
+let save={best:null,badges:[]},mode=0,g=0,w=0,raf;
+try{save=Object.assign(save,JSON.parse(localStorage.getItem("sprint")||"{}"))}catch(e){}
+const store=()=>{try{localStorage.setItem("sprint",JSON.stringify(save))}catch(e){}};
+["挑戦","ゴースト","ランキング","バッジ"].forEach((n,i)=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>{mode=i;draw()};$("nav").appendChild(b)});
+function draw(){
+cancelAnimationFrame(raf);$("start").disabled=false;$("race").innerHTML="";
+[...$("nav").children].forEach((b,i)=>b.setAttribute("aria-pressed",i==mode));
+$("entry").hidden=mode==3;
+const p=$("pick");
+if(mode==0){p.innerHTML='<label for="g">挑戦する級</label><select id="g">'+G.map((x,i)=>`<option value="${i}">${x.n} ${x.t}秒 ${x.c[0]}${x.c[1]}${save.badges.includes(x.n)?" ✓":""}</option>`).join("")+'</select><p class="n">11秒以上の人は、まず完走を目指して10.5秒の12級へ。</p>';$("g").value=g;$("g").onchange=e=>g=+e.target.value}
+if(mode==1)p.innerHTML=`<div class="box">${save.best?`自己ベスト ${save.best.t.toFixed(2)}秒の自分と走ります。`:"まだ記録がありません。1回走ると、次からゴーストが現れます。"}</div>`;
+if(mode==2){p.innerHTML='<div class="box"><table>'+top.map((x,i)=>`<tr><td>${i+1}位 ${x[0]}</td><td>${x[1].toFixed(2)}秒</td></tr>`).join("")+'</table><p class="n">これは見本の記録です。世界の人との共有はまだできません。</p></div><label for="w">対戦相手</label><select id="w">'+top.map((x,i)=>`<option value="${i}">${x[0]}</option>`).join("")+'</select>';$("w").value=w;$("w").onchange=e=>w=+e.target.value}
+if(mode==3)p.innerHTML='<div class="box badges">'+G.map(x=>`<div class="${save.badges.includes(x.n)?"":"off"}"><span>${x.c[0]}</span>${x.n}(${x.t}秒)</div>`).join("")+'</div>';
+}
+function go(){
+const t=+$("t").value,s=Math.round(+$("s").value),out=$("race");
+if(!(t>=4&&t<=60&&(s==0||s>=10&&s<=200))){out.innerHTML='<div class="box">タイムは4〜60秒、歩数は10〜200歩で入力してください。</div>';return}
+let o=null;
+if(mode==0)o={i:G[g].c[0],n:G[g].c[1],t:G[g].t};
+if(mode==1&&save.best)o={i:"👻",n:"ベストの自分",t:save.best.t};
+if(mode==2)o={i:"🏃",n:top[w][0],t:top[w][1]};
+const rs=[{i:"🏃",n:"あなた",t}];if(o)rs.push(o);
+out.innerHTML='<div class="track">'+rs.map(r=>`<div class="lane"><span class="run">${r.i}</span><small>${r.n}</small></div>`).join("")+'</div><div id="res"></div>';
+const els=out.querySelectorAll(".run"),width=out.querySelector(".lane").clientWidth-60,end=Math.max(...rs.map(r=>r.t));
+$("start").disabled=true;out.scrollIntoView({block:"nearest"});
+let t0;
+const step=now=>{t0??=now;const e=(now-t0)/1000;
+rs.forEach((r,i)=>els[i].style.left=width*Math.pow(Math.min(1,e/r.t),1.15)+"px");
+if(e<end)raf=requestAnimationFrame(step);else finish(t,s,o)};
+raf=requestAnimationFrame(step);
+}
+function finish(t,s,o){
+$("start").disabled=false;
+let msg="完走！記録を残しました。";
+if(o){const d=Math.abs(t-o.t).toFixed(2),win=t<=o.t;
+msg=`${o.i}${o.n}「${win?(o.t-t>.5?"は、速すぎる…！":"くっ、あと少しだったのに！"):(t-o.t>.5?"まだまだ、また挑戦してね！":"危なかった！次は負けるかも…")}」<br>${win?"勝ち":"負け"}(差 ${d}秒)`}
+if(mode==0&&t<=G[g].t&&!save.badges.includes(G[g].n)){save.badges.push(G[g].n);msg+=`<br>🏅 ${G[g].n}バッジを獲得！`}
+if(!save.best||t<save.best.t){if(save.best)msg+="<br>自己ベスト更新！";save.best={t,s}}
+store();
+$("res").innerHTML=`<div class="box">${msg}<div class="stats"><div>タイム<b>${t.toFixed(2)}</b>秒</div><div>歩数<b>${s||"−"}</b>歩</div><div>ピッチ<b>${s?(s/t).toFixed(2):"−"}</b>歩/秒</div></div></div>`;
+}
+$("start").onclick=go;
+let a=null,z=null;const v=$("v");
+$("f").onchange=e=>{const f=e.target.files[0];if(!f)return;a=z=null;$("t").value="";$("s").value="";$("race").innerHTML="";$("vm").textContent="";
+v.onerror=()=>$("am").textContent="この動画は読み込めませんでした。短く切った動画で試してください。";
+v.onloadedmetadata=()=>{$("am").textContent="動画を再生して、スタートの瞬間で「ここがスタート」、ゴールの瞬間で「ここがゴール」を押してください。"};
+$("am").textContent="動画を読み込み中です…";v.src=URL.createObjectURL(f);v.load();$("manual").open=true};
+$("b1").onclick=()=>{v.pause();v.currentTime-=1/30};
+$("b2").onclick=()=>{v.pause();v.currentTime+=1/30};
+const mark=()=>{if(a!=null&&z!=null&&z>a){$("t").value=(z-a).toFixed(2);$("vm").textContent="タイム "+$("t").value+"秒で対決します。";go()}else $("vm").textContent="スタート、ゴールの順に選んでください。"};
+$("m1").onclick=()=>{a=v.currentTime;z=null;mark()};
+$("m2").onclick=()=>{z=v.currentTime;mark()};
+draw();
+</script></body></html>
