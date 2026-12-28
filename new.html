@@ -113,16 +113,25 @@ return`<div class="bd${l<0?" no":""}${l==3?" gd":""}"><svg viewBox="0 0 120 136"
 <path d="M34 80L20 130l15-7 9 11 14-48zM86 80l14 50-15-7-9 11-14-48z" fill="${c}" stroke="url(#${id}m)" stroke-width="3"/>${edge}<circle cx="60" cy="56" r="45" fill="url(#${id}m)"/><circle cx="60" cy="56" r="38" fill="url(#${id}c)" stroke="#fff" stroke-width="2"/>${bg}<image href="${shot(i)}" x="26" y="22" width="68" height="68"/>${l>0?leaf:""}
 <path d="M12 92H108L100 102L108 112H12L20 102Z" fill="#14231f" stroke="url(#${id}m)" stroke-width="3"/><text x="60" y="107" text-anchor="middle" font-size="13" font-weight="900" fill="#fff">${grade(i)}</text>${[0,1,2].slice(0,Math.max(0,l)).map(k=>`<text x="${60+(k-(l-1)/2)*20}" y="14" text-anchor="middle" font-size="18" fill="#ffd23f" stroke="#7a5200">★</text>`).join("")}</svg></div>`}
 let det;const js=u=>new Promise((ok,ng)=>{const e=document.createElement("script");e.src=u;e.onload=ok;e.onerror=ng;document.head.appendChild(e)});
-async function human(){if(!det){await js("https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js");await js("https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js");det=await cocoSsd.load()}
-const xs=[],from=Math.max(a,z-2.5);for(let k=0;k<20;k++){await new Promise((ok,ng)=>{const id=setTimeout(ng,8000);v.onseeked=()=>{clearTimeout(id);ok()};v.currentTime=from+k*(z-from+.3)/20});
-const m=(await det.detect(v)).filter(q=>q.class=="person"&&q.score>.65&&q.bbox[3]>q.bbox[2]*1.2&&q.bbox[3]>v.videoHeight*.15).sort((x,y)=>y.bbox[3]-x.bbox[3])[0];if(m)xs.push((m.bbox[0]+m.bbox[2]/2)/v.videoWidth)}
-if(xs.length<6)return false;
-const d=xs.slice(1).map((x,n)=>x-xs[n]),move=xs[xs.length-1]-xs[0],same=d.filter(x=>x*move>0).length;
-return Math.abs(move)>.25&&same>=d.length*.7}
-async function verify(){const am=$("am");V=false;am.textContent="AIが走っている人を確認中…";let r;
-try{r=await Promise.race([human(),new Promise((ok,ng)=>setTimeout(ng,90000))])}catch(e){}
-if(r===true){V=true;am.textContent="✅ AI確認OK";go();return}
-$("t").value="";am.textContent=r===false?"❌ 人が走っている動画と確認できないため、受け付けません。":"❌ AIを読み込めず確認できないため、この動画は受け付けません。"}
+let H=null;
+async function human(){const am=$("am"),url=v.src;am.textContent="🤖 AIを読み込み中…（初回は時間がかかります）";
+if(!det){await js("https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js");await js("https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js");det=await cocoSsd.load()}
+v.muted=true;await Promise.race([v.play(),new Promise(r=>setTimeout(r,2000))]).catch(()=>{});v.pause();
+let run=[];const end=Math.min(v.duration,60);
+for(let p=.05;p<end;p+=.2){if(v.src!=url)throw 0;am.textContent=`🤖 AIが走っている人を確認中… ${Math.round(p/end*100)}%`;
+await new Promise((ok,ng)=>{const id=setTimeout(ng,8000);v.onseeked=()=>{clearTimeout(id);ok()};v.currentTime=p});
+const m=(await det.detect(v)).filter(q=>q.class=="person"&&q.score>.5&&q.bbox[3]>q.bbox[2]*1.1&&q.bbox[3]>v.videoHeight*.12).sort((x,y)=>y.bbox[3]-x.bbox[3])[0];
+if(!m){if(run.length&&p-run[run.length-1][0]>.5)run=[];continue}
+const x=(m.bbox[0]+m.bbox[2]/2)/v.videoWidth,n=run.length;
+if(n>1&&(x-run[n-1][1])*(run[n-1][1]-run[0][1])<0)run=[run[n-1]];
+run.push([p,x]);
+if(run.length>=3&&run.some(r=>p-r[0]<=2.5&&Math.abs(x-r[1])>.25))return true}
+return false}
+async function check(){const am=$("am");H=null;let msg;
+try{H=await human();msg=H?"✅ AI確認OK：走っている人を確認しました":"❌ AI判定：走っている人が確認できないため、受け付けません。"}
+catch(e){H=false;msg="❌ AIが動かず確認できないため、受け付けません。"}
+am.textContent=msg;return H}
+function verify(){if(H!==true){$("t").value="";$("vm").textContent="AIの確認がOKの動画だけ使えます。";return}V=true;go()}
 function open_(i){const b=save.best&&save.best.t;return i==0||b!=null&&(i==1||b<=G[i-1].t)}
 function list(){if(!$("g"))return;if(!open_(g))g=0;$("g").innerHTML=G.map((x,i)=>{const l=lv(i);return `<option value="${i}" ${open_(i)?"":"disabled"}>${open_(i)?"":"🔒 "}${x.n} ${x.l}${l>0?" ・レベル"+l:l==0?" ・クリア":""}</option>`}).join("");$("g").value=g}
 let V=false,R3,SKILL_RATE=.15;
@@ -227,9 +236,10 @@ let a=null,z=null;const v=$("v");
 $("f").onchange=e=>{const f=e.target.files[0];if(!f)return;a=z=null;$("t").value="";$("race").innerHTML="";$("vm").textContent="";
 v.onerror=()=>$("am").textContent=`この動画は読み込めませんでした（エラー${v.error?v.error.code:"?"}・${f.type||"形式不明"}・${(f.size/1e6).toFixed(1)}MB）`;
 v.onloadedmetadata=()=>auto(f);
-$("am").textContent="動画を読み込み中です…";v.src=URL.createObjectURL(f);v.load();$("manual").open=true};
+H=null;$("am").textContent="動画を読み込み中です…";v.src=URL.createObjectURL(f);v.load();$("manual").open=true};
 async function auto(f){const am=$("am"),url=v.src,seek=p=>new Promise((ok,ng)=>{const id=setTimeout(ng,8000);v.onseeked=()=>{clearTimeout(id);ok()};v.currentTime=p});
-try{am.textContent="スタートの音を探しています…";v.muted=true;await Promise.race([v.play(),new Promise(r=>setTimeout(r,2000))]).catch(()=>{});v.pause();
+if(!await check())return;
+try{am.textContent="✅ AI確認OK。スタートの音を探しています…";v.muted=true;await Promise.race([v.play(),new Promise(r=>setTimeout(r,2000))]).catch(()=>{});v.pause();
 const ac=new (window.AudioContext||window.webkitAudioContext)();
 const buf=await Promise.race([ac.decodeAudioData(await f.arrayBuffer()),new Promise((ok,ng)=>setTimeout(ng,20000))]);ac.close();
 const d=buf.getChannelData(0);let max=0;for(const x of d)if(Math.abs(x)>max)max=Math.abs(x);if(max<.05)throw 0;
@@ -239,8 +249,8 @@ for(let p=st+3;p<v.duration;p+=1/30){if(v.src!=url)return;am.textContent=`ゴー
 g2.drawImage(v,v.videoWidth*.49,0,v.videoWidth*.02,v.videoHeight,0,0,6,90);const q=g2.getImageData(0,0,6,90).data;if(!ref){ref=q;continue}
 let n=0;for(let i=0;i<q.length;i+=4)if(Math.abs(q[i+1]-ref[i+1])>40)n++;if(n>60){end=p;break}}
 if(!(end-st>=4))throw 0;if(v.src!=url)return;a=st+.15;z=end;(V=true,$("t").value=(z-a).toFixed(2));
-am.textContent=`自動判定：スタート${a.toFixed(2)}秒／ゴール${z.toFixed(2)}秒（タイム${$("t").value}秒・目安）。ずれていたら下のボタンで直せます。`;await verify()}
-catch(e){if(v.src==url)am.textContent="自動で判定できませんでした。動画を再生して「ここがスタート」「ここがゴール」を押してください。"}}
+am.textContent=`自動判定：スタート${a.toFixed(2)}秒／ゴール${z.toFixed(2)}秒（タイム${$("t").value}秒・目安）。ずれていたら下のボタンで直せます。`;verify()}
+catch(e){if(v.src==url)am.textContent="✅ AI確認OK。ただしスタートとゴールは自動で判定できませんでした。動画を再生して「ここがスタート」「ここがゴール」を押してください。"}}
 $("b1").onclick=()=>{v.pause();v.currentTime-=1/30};
 $("b2").onclick=()=>{v.pause();v.currentTime+=1/30};
 const mark=()=>{if(a!=null&&z!=null&&z>a){(V=true,$("t").value=(z-a).toFixed(2));$("vm").textContent="タイム "+$("t").value+"秒で対決します。";verify()}else $("vm").textContent="スタート、ゴールの順に選んでください。"};
