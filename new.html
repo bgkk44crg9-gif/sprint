@@ -47,14 +47,18 @@ p.n{color:var(--sub);font-size:.85rem}
 .bd.gd{filter:drop-shadow(0 0 6px gold)}
 .bd{width:100px;height:113px}.bd svg{width:100%;height:100%;display:block}
 .box>.bd{margin:6px auto}
+.vw{position:relative}.vw video{max-height:none;display:block}.vw i{position:absolute;top:0;bottom:0;border-left:3px solid;pointer-events:none}
 </style></head><body><main>
 <h1>50mスプリント対決</h1>
 <nav id="nav"></nav>
 <section id="pick"></section>
 <div class="box" id="entry">
 <button class="go" id="sw">⏱ ストップウォッチ開始</button>
-<label for="f">動画を選んで対決</label><input type="file" id="f" accept="video/*"><p class="n" id="am">撮り方：ゴールの真横にiPhoneを固定し、ゴールラインを画面の中央に合わせます。カメラのそばで笛か手拍子を鳴らしてスタートします。</p>
-<video id="v" controls playsinline muted preload="auto"></video>
+<label for="f">動画を選んで対決</label><input type="file" id="f" accept="video/*"><p class="n" id="am">撮り方：コースの真横にiPhoneを固定し、スタート線とゴール線の両方を画面に入れます。カメラのそばで笛か手拍子を鳴らしてスタートします。</p>
+<div class="vw"><video id="v" controls playsinline muted preload="auto"></video><i id="ls" style="left:10%;border-color:#2ee66b"></i><i id="lg" style="left:50%;border-color:#ff2d55"></i></div>
+<label for="rs">スタート線（緑）</label><input type="range" id="rs" min="1" max="99" value="10">
+<label for="rg">ゴール線（赤）</label><input type="range" id="rg" min="1" max="99" value="50">
+<button class="go" id="an" disabled>この線で判定する</button>
 <details id="manual"><summary>タイムの指定・手入力</summary>
 <label for="t">あなたのタイム(秒)</label><input id="t" type="text" autocomplete="off" placeholder="例 8.5、0.9、-1">
 <label for="s">歩数(なくてもOK)</label><input id="s" type="number" min="1" inputmode="numeric">
@@ -117,16 +121,16 @@ let H=null;
 async function human(){const am=$("am"),url=v.src;am.textContent="🤖 AIを読み込み中…（初回は時間がかかります）";
 if(!det){await js("https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js");await js("https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js");det=await cocoSsd.load()}
 v.muted=true;await Promise.race([v.play(),new Promise(r=>setTimeout(r,2000))]).catch(()=>{});v.pause();
-let run=[];const end=Math.min(v.duration,60);
+let run=[],ok=false;TR=[];const end=Math.min(v.duration,60);
 for(let p=.05;p<end;p+=.2){if(v.src!=url)throw 0;am.textContent=`🤖 AIが走っている人を確認中… ${Math.round(p/end*100)}%`;
 await new Promise((ok,ng)=>{const id=setTimeout(ng,8000);v.onseeked=()=>{clearTimeout(id);ok()};v.currentTime=p});
-const m=(await det.detect(v)).filter(q=>q.class=="person"&&q.score>.5&&q.bbox[3]>q.bbox[2]*1.1&&q.bbox[3]>v.videoHeight*.12).sort((x,y)=>y.bbox[3]-x.bbox[3])[0];
+const m=(await det.detect(v)).filter(q=>q.class=="person"&&q.score>.5&&q.bbox[3]>q.bbox[2]*1.1&&q.bbox[3]>v.videoHeight*.06).sort((x,y)=>y.bbox[3]-x.bbox[3])[0];
 if(!m){if(run.length&&p-run[run.length-1][0]>.5)run=[];continue}
 const x=(m.bbox[0]+m.bbox[2]/2)/v.videoWidth,n=run.length;
 if(n>1&&(x-run[n-1][1])*(run[n-1][1]-run[0][1])<0)run=[run[n-1]];
 run.push([p,x]);
-if(run.length>=3&&run.some(r=>p-r[0]<=2.5&&Math.abs(x-r[1])>.25))return true}
-return false}
+TR.push([p,x]);if(run.length>=3&&run.some(r=>p-r[0]<=2.5&&Math.abs(x-r[1])>.25))ok=true}
+return ok}
 async function check(){const am=$("am");H=null;let msg;
 try{H=await human();msg=H?"✅ AI確認OK：走っている人を確認しました":"❌ AI判定：走っている人が確認できないため、受け付けません。"}
 catch(e){H=false;msg="❌ AIが動かず確認できないため、受け付けません。"}
@@ -231,26 +235,32 @@ list();
 $("res").innerHTML=`<div class="box">${msg}<div class="stats"><div>タイム<b>${t.toFixed(2)}</b>秒</div><div>歩数<b>${s||"−"}</b>歩</div><div>ピッチ<b>${s&&t>0?(s/t).toFixed(2):"−"}</b>歩/秒</div></div>${share(t,o)}</div>`;
 }
 $("start").onclick=go;
+for(const[r,l]of[["rs","ls"],["rg","lg"]])$(r).oninput=()=>$(l).style.left=$(r).value+"%";
 $("t").oninput=()=>V=false;
 let a=null,z=null;const v=$("v");
 $("f").onchange=e=>{const f=e.target.files[0];if(!f)return;a=z=null;$("t").value="";$("race").innerHTML="";$("vm").textContent="";
 v.onerror=()=>$("am").textContent=`この動画は読み込めませんでした（エラー${v.error?v.error.code:"?"}・${f.type||"形式不明"}・${(f.size/1e6).toFixed(1)}MB）`;
-v.onloadedmetadata=()=>auto(f);
+v.onloadedmetadata=()=>{$("an").disabled=false;$("an").onclick=async()=>{$("an").disabled=true;await auto(f);$("an").disabled=false};$("am").textContent="2本の線を地面の線に合わせて「この線で判定する」を押してください。"};
 H=null;$("am").textContent="動画を読み込み中です…";v.src=URL.createObjectURL(f);v.load();$("manual").open=true};
-async function auto(f){const am=$("am"),url=v.src,seek=p=>new Promise((ok,ng)=>{const id=setTimeout(ng,8000);v.onseeked=()=>{clearTimeout(id);ok()};v.currentTime=p});
-if(!await check())return;
-try{am.textContent="✅ AI確認OK。スタートの音を探しています…";v.muted=true;await Promise.race([v.play(),new Promise(r=>setTimeout(r,2000))]).catch(()=>{});v.pause();
-const ac=new (window.AudioContext||window.webkitAudioContext)();
-const buf=await Promise.race([ac.decodeAudioData(await f.arrayBuffer()),new Promise((ok,ng)=>setTimeout(ng,20000))]);ac.close();
+const seek=p=>new Promise((ok,ng)=>{const id=setTimeout(ng,8000);v.onseeked=()=>{clearTimeout(id);ok()};v.currentTime=p});
+let TR=[];
+async function body(){const m=(await det.detect(v)).filter(q=>q.class=="person"&&q.score>.5&&q.bbox[3]>v.videoHeight*.06).sort((x,y)=>y.bbox[3]-x.bbox[3])[0];return m?(m.bbox[0]+m.bbox[2]/2)/v.videoWidth:null}
+async function goal(st,gx){for(let k=1;k<TR.length;k++){const[p0,x0]=TR[k-1],[p1,x1]=TR[k];if(p1<st||p1-p0>.7||(x0-gx)*(x1-gx)>0||x0==gx)continue;
+let lp=p0,lx=x0;for(let p=p0+1/30;p<=p1+.001;p+=1/30){await seek(p);const x=await body();if(x==null)continue;if((lx-gx)*(x-gx)<=0)return lp+(p-lp)*(gx-lx)/(x-lx||1);lp=p;lx=x}return p1}return null}
+async function move(st,sx){const c=document.createElement("canvas");c.width=24;c.height=90;const g2=c.getContext("2d",{willReadFrequently:true});let prev,hit=0,first;
+for(let p=Math.max(0,st-.3);p<st+2;p+=1/30){await seek(p);g2.drawImage(v,Math.max(0,sx-.04)*v.videoWidth,0,v.videoWidth*.08,v.videoHeight,0,0,24,90);const q=g2.getImageData(0,0,24,90).data;
+if(prev){let n=0;for(let i=0;i<q.length;i+=4)if(Math.abs(q[i+1]-prev[i+1])>30)n++;if(n>8){if(!hit)first=p;if(++hit==2)return first}else hit=0}prev=prev||q}return null}
+async function auto(f){const am=$("am"),url=v.src;if(!await check())return;
+try{am.textContent="✅ AI確認OK。合図の音を探しています…";
+const ac=new (window.AudioContext||window.webkitAudioContext)();const buf=await Promise.race([ac.decodeAudioData(await f.arrayBuffer()),new Promise((ok,ng)=>setTimeout(ng,20000))]);ac.close();
 const d=buf.getChannelData(0);let max=0;for(const x of d)if(Math.abs(x)>max)max=Math.abs(x);if(max<.05)throw 0;
 const st=d.findIndex(x=>Math.abs(x)>max*.6)/buf.sampleRate;
-const c=document.createElement("canvas");c.width=6;c.height=90;const g2=c.getContext("2d",{willReadFrequently:true});let ref,end;
-for(let p=st+3;p<v.duration;p+=1/30){if(v.src!=url)return;am.textContent=`ゴールを探しています… ${p.toFixed(1)}/${v.duration.toFixed(1)}秒`;await seek(p);
-g2.drawImage(v,v.videoWidth*.49,0,v.videoWidth*.02,v.videoHeight,0,0,6,90);const q=g2.getImageData(0,0,6,90).data;if(!ref){ref=q;continue}
-let n=0;for(let i=0;i<q.length;i+=4)if(Math.abs(q[i+1]-ref[i+1])>40)n++;if(n>60){end=p;break}}
-if(!(end-st>=4))throw 0;if(v.src!=url)return;a=st+.15;z=end;(V=true,$("t").value=(z-a).toFixed(2));
-am.textContent=`自動判定：スタート${a.toFixed(2)}秒／ゴール${z.toFixed(2)}秒（タイム${$("t").value}秒・目安）。ずれていたら下のボタンで直せます。`;verify()}
-catch(e){if(v.src==url)am.textContent="✅ AI確認OK。ただしスタートとゴールは自動で判定できませんでした。動画を再生して「ここがスタート」「ここがゴール」を押してください。"}}
+am.textContent="走り出しを確認中…";const mv=await move(st,$("rs").value/100);
+am.textContent="ゴールの瞬間を確認中…";const end=await goal(st,$("rg").value/100);if(end==null||v.src!=url)throw 0;
+a=st;z=end;V=true;$("t").value=(z-a).toFixed(2);
+const re=mv==null?"走り出し：判定できず":mv<st-.05?`⚠ フライング（合図の${(st-mv).toFixed(2)}秒前に動きました）`:`反応時間 ${Math.max(0,mv-st).toFixed(2)}秒`;
+am.textContent=`✅ 合図${st.toFixed(2)}秒／ゴール${z.toFixed(2)}秒／タイム${$("t").value}秒。${re}`;$("vm").textContent=re;go();if($("res"))$("res").insertAdjacentHTML("beforebegin",`<p><b>${re}</b></p>`)}
+catch(e){if(v.src==url)am.textContent="✅ AI確認OK。ただし合図の音かゴール通過を判定できませんでした。線の位置を直すか、「ここがスタート」「ここがゴール」を押してください。"}}
 $("b1").onclick=()=>{v.pause();v.currentTime-=1/30};
 $("b2").onclick=()=>{v.pause();v.currentTime+=1/30};
 const mark=()=>{if(a!=null&&z!=null&&z>a){(V=true,$("t").value=(z-a).toFixed(2));$("vm").textContent="タイム "+$("t").value+"秒で対決します。";verify()}else $("vm").textContent="スタート、ゴールの順に選んでください。"};
