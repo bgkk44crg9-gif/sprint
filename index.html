@@ -70,7 +70,7 @@ p.n{color:var(--sub);font-size:.85rem}
 <button class="go" id="start">この数字で対決</button></details>
 </div>
 <div id="race" aria-live="polite"></div>
-<div class="ad">広告枠（広告サービスの審査後に設置）</div>
+
 <p class="n">走るときは道路を避け、他の人が写らないように撮りましょう。記録はこのブラウザに保存されます。</p>
 <details id="help" class="box"></details>
 </main>
@@ -279,4 +279,5 @@ if(LANG=="en"){document.documentElement.lang="en";trans(document.body);new Mutat
 $("lang").textContent=LANG=="en"?"日本語":"English";$("lang").onclick=()=>{try{localStorage.setItem("lang",LANG=="en"?"ja":"en");location.reload()}catch(e){}};
 $("help").innerHTML=LANG=="en"?"<summary>How to play / Privacy</summary><p>Film a 50m run from the side, set the two lines and tap Measure, or type a time. Beat rivals to earn badges. Times are estimates.</p><p>Videos are analyzed on your device and are not uploaded. Records are stored in this browser. Program libraries and the AI model are downloaded from external servers (cdnjs, jsDelivr, Google). When ads are added, ad providers may use cookies.</p>":"<summary>遊び方・プライバシー</summary><p>50m走を真横から撮り、2本の線を合わせて判定するか、タイムを入力します。相手に勝つとバッジがもらえます。タイムは目安です。</p><p>動画は端末の中で解析し、送信しません。記録はこのブラウザに保存します。プログラムとAIのデータは外部サーバー（cdnjs、jsDelivr、Google）から読み込みます。広告を設置した後は、広告会社がCookieを使うことがあります。</p>";
 draw();
-</script></body></html>
+</script><script async src="https://adm.shinobi.jp/st/auto.js" data-admax-id="b2980ae9ca070f6025bc5ef93c604835"></script>
+</body></html>
