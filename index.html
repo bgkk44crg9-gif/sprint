@@ -48,6 +48,8 @@ p.n{color:var(--sub);font-size:.85rem}
 .bd{width:100px;height:113px}.bd svg{width:100%;height:100%;display:block}
 .box>.bd{margin:6px auto}
 .vw{position:relative}.vw video{max-height:none;display:block}.vw i{position:absolute;top:0;bottom:0;border-left:3px solid;pointer-events:none}
+#ls,#lg,#rs,#rg,#an,label[for=rs],label[for=rg],label:has(#pan){display:none!important}
+#howto{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 8px) 16px calc(env(safe-area-inset-bottom,0px) + 24px)}#howto[hidden]{display:none}#howto>div{max-width:520px;margin:auto}
 </style></head><body><main>
 <button id="lang" style="float:right;font-size:.8rem;padding:4px 8px">English</button>
 <h1>50mスプリント対決</h1>
@@ -55,8 +57,9 @@ p.n{color:var(--sub);font-size:.85rem}
 <section id="pick"></section>
 <div class="box" id="entry">
 <button class="go" id="sw">⏱ ストップウォッチ開始</button>
-<label for="f">動画を選んで対決</label><input type="file" id="f" accept="video/*"><p class="n" id="am">撮り方：コースの真横にiPhoneを固定し、スタート線とゴール線の両方を画面に入れます。カメラのそばで笛か手拍子を鳴らしてスタートします。</p>
+<label for="f">動画を選んで対決</label><input type="file" id="f" accept="video/*"><p class="n" id="am">撮り方：ゴールの真横に立ち、走者を追いかけて撮ります。笛か手拍子で合図し、胴体がゴールを通る瞬間で「ここがゴール」を押します。</p>
 <div class="vw"><video id="v" controls playsinline muted preload="auto"></video><i id="ls" style="left:10%;border-color:#2ee66b"></i><i id="lg" style="left:50%;border-color:#ff2d55"></i></div>
+<label><input type="checkbox" id="pan" checked style="width:auto"> 走者を追いかけて撮った動画（ゴールは自分で指定）</label>
 <label for="rs">スタート線（緑）</label><input type="range" id="rs" min="1" max="99" value="10">
 <label for="rg">ゴール線（赤）</label><input type="range" id="rg" min="1" max="99" value="50">
 <button class="go" id="an" disabled>この線で判定する</button>
@@ -82,7 +85,7 @@ const G=L("バナナナメクジ,0,slug,f4d738 ミツユビナマケモノ,10.5,
 const SAY=[["ぬるり勝っちゃいました","さすがです。私はゆっくり参ります","粘液ハイウェイ","足元がぬるりと光る"],["ね、寝てる間に勝った…","まだ枝から下りたばかりで…","三本爪の覚醒","一瞬だけ目が開く"],["夜なら負けません","まぶしかっただけ…","月夜のしのび足","音もなく忍び寄る"],["百年早いのう","若いもんは元気じゃ","甲羅ロケット","甲羅の底が火を噴く"],["本気を出すと言ったはず","本気の本気は明日から","本気モード解放","瞳が燃える"],["遅い遅い！あくびが出るね","ウキー！今のナシ！","木登りダッシュ","尻尾をバネに跳ぶ"],["ユーカリの力だよ","お昼寝していい？","ユーカリ全開","葉っぱの風をまとう"],["大地は私の味方だぞう","忘れないぞう、この悔しさ","大地ゆらし","一歩ごとに地面が鳴る"],["冬眠前は絶好調だ！","はちみつが足りん…","冬眠明けの猛進","腹ペコの力で突進"],["首ひとつ差ね！","砂に頭をうずめたい…","砂塵の大股","歩幅が倍に見える"],["直線は私の庭だ","いい脚だ、認めよう","鬼脚スパート","蹄が火花を散らす"],["草原では止まれないの","風向きが悪かったわ","草原の風","追い風を呼ぶ"],["止まって見えたぜ","くっ、スタミナ切れだ","閃光スタート","爪が地面をつかむ"],["計算どおりです","想定外の数値を検出","リミッター解除","全身が発光する"],["時空ごと置いていく","波が乱れた…","時空のさざ波","空間がゆがむ"],["私より速いものはない…はず","理論が崩れる！","光あれ","視界が白く染まる"],["一直線、貫通！","散乱してしまった…","収束ビーム","一点に集中する"],["ゴールは出発前に済ませた","未来が変わっただと？","因果逆転","ゴールした記憶が先に来る"],["離れていくのは君の方だ","収縮期に入ったか…","インフレーション","コースが広がる"],["片方が勝てば私の勝ち","観測されちゃった！","もつれシンクロ","二人の足が完全に揃う"],["考えた瞬間に着いていた","考えすぎた…","ひらめき跳躍","電球がともる"],["時は誰も追い越せぬ","…","刻の支配","秒針が止まる"]];
 const OVER=[["ぬるっと置いていかれました","背中がもう見えません","次の対決は来週にしましょう"],["寝返りしてる間に終わった","夢かと思いました","もう一回寝ます"],["月より遠い背中です","夜目でも追えません","森に帰らせてください"],["ひ孫の代まで語ろう","甲羅に引きこもるぞい","あと百年修行じゃ"],["本気って何だっけ","瞳がうるんできた","弟子にしてください"],["ウキッ！？何者だ！","木の上に避難する！","群れのボスはあなたです"],["ユーカリが喉を通らない","落ちそうになった","今日はもう22時間寝る"],["耳で風だけ感じたぞう","鼻が伸びきったぞう","群れに言いふらすぞう"],["熊より速いとは…","死んだふりをします","山へ帰る"],["砂煙しか見えない！","首が追いつかない！","飛べたら勝てたのに"],["蹄を磨き直してくる","牧場に帰りたい","乗せてくれないか？"],["風になったのはあなたね","草原の王座を譲るわ","地平線の先で待ってて"],["斑点が消えるかと思った","もう肉も追わない","師匠と呼ばせてくれ"],["性能差を確認しました","再起動を推奨します","あなたは人類ですか？"],["波が追いつきません","振幅ゼロになりました","観測不能です"],["光が遅刻した…","まぶしいのは君だ","昼と夜が逆になりそう"],["出力が足りない！","電池切れです","ただの懐中電灯になります"],["未来にも君の背中しかない","過去に帰らせてもらう","時系列が壊れました"],["膨張が追いつかぬ","宇宙が狭く感じる","ビッグバンからやり直す"],["二人まとめて完敗！","もつれがほどけそう","別の宇宙で再戦を"],["考えが追いつかない","頭が真っ白です","考えるのをやめた"]];
 const SLUG=54*3600;
-G.forEach((x,i)=>{x.i=i;if(!i)x.l="54時間"});
+G.forEach((x,i)=>{x.i=i;if(!i)x.l=""});
 const ranks=[["見本A",5.62,26],["見本B",6.10,28],["見本C",6.48,27],["見本D",7.05,30]];
 let save={best:null,badges:[]},mode=0,g=0,w=0,raf;
 try{save=Object.assign(save,JSON.parse(localStorage.getItem("sprint")||"{}"))}catch(e){}
@@ -123,16 +126,17 @@ let H=null;
 async function human(){const am=$("am"),url=v.src;am.textContent="🤖 AIを読み込み中…（初回は時間がかかります）";
 if(!det){await js("https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js");await js("https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js");det=await cocoSsd.load()}
 v.muted=true;await Promise.race([v.play(),new Promise(r=>setTimeout(r,2000))]).catch(()=>{});v.pause();
-let run=[],ok=false;TR=[];const end=Math.min(v.duration,60);
+let run=[],ok=false,cnt=0,mvc=0,pb;TR=[];const bc=document.createElement("canvas");bc.width=32;bc.height=18;const bg=bc.getContext("2d",{willReadFrequently:true});const end=Math.min(v.duration,60);
 for(let p=.05;p<end;p+=.2){if(v.src!=url)throw 0;am.textContent=`🤖 AIが走っている人を確認中… ${Math.round(p/end*100)}%`;
 await new Promise((ok,ng)=>{const id=setTimeout(ng,8000);v.onseeked=()=>{clearTimeout(id);ok()};v.currentTime=p});
 const m=(await det.detect(v)).filter(q=>q.class=="person"&&q.score>.5&&q.bbox[3]>q.bbox[2]*1.1&&q.bbox[3]>v.videoHeight*.06).sort((x,y)=>y.bbox[3]-x.bbox[3])[0];
+bg.drawImage(v,0,0,32,18);const q_=bg.getImageData(0,0,32,18).data;if(pb){let n=0;for(let i=0;i<q_.length;i+=4)if(Math.abs(q_[i+1]-pb[i+1])>25)n++;if(m&&n>60)mvc++}pb=q_;if(m)cnt++;
 if(!m){if(run.length&&p-run[run.length-1][0]>.5)run=[];continue}
 const x=(m.bbox[0]+m.bbox[2]/2)/v.videoWidth,n=run.length;
 if(n>1&&(x-run[n-1][1])*(run[n-1][1]-run[0][1])<0)run=[run[n-1]];
 run.push([p,x]);
 TR.push([p,x]);if(run.length>=3&&run.some(r=>p-r[0]<=2.5&&Math.abs(x-r[1])>.25))ok=true}
-return ok}
+return ok||cnt>=8&&mvc>=5}
 async function check(){const am=$("am");H=null;let msg;
 try{H=await human();msg=H?"✅ AI確認OK：走っている人を確認しました":"❌ AI判定：走っている人が確認できないため、受け付けません。"}
 catch(e){H=false;msg="❌ AIが動かず確認できないため、受け付けません。"}
@@ -203,7 +207,6 @@ sc.add(new THREE.HemisphereLight(0xffffff,0x556644,1.1));
 const box=(c,x,y,z,a,b,d)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(a,b,d),new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,z);sc.add(m)};
 box("#3f9b4f",25,-.3,0,90,.4,30);box("#b4472f",25,-.05,0,70,.1,5.4);for(const z of[-2.6,0,2.6])box("#fff",25,.02,z,70,.02,.09);
 for(let x=0;x<=50;x+=5){box("#fff",x,.6,-4.5,.2,1.2,.2);box("#2e7d32",x+2,1.8,-8,1.8,3,1.8)}
-box("#fff",0,.03,0,.25,.02,5.4);for(const z of[-3,3])box("#ffd23f",40,1.7,z,.25,3.4,.25);box("#ffd23f",40,3.4,0,.25,.4,6.2);
 const ms=rs.map((r,i)=>{const m=model(r.k,r.c,r.a||1);m.root.position.z=i?-1.3:1.3;sc.add(m.root);return m});
 const cam=new THREE.PerspectiveCamera(50,W/H,.1,200),slug=o&&o.k=="slug",end=slug?t:Math.max(...rs.map(r=>r.t));
 const sk=o&&o.i!=null&&Math.random()<SKILL_RATE?{q:SAY[o.i],at:Math.random()<.5?.15:Math.random()*Math.min(t,o.t)*.8}:null;
@@ -215,12 +218,11 @@ const n=i?(rs[i].n=="ベストの自分"&&save.best.s)||0:s,ph=n?Math.PI*n*Math.
 m.legs.forEach((l,j)=>l.rotation.z=run?Math.sin(ph+(man?(j==1||j==2?Math.PI:0):(j%2?3.14:0)+(j>1?1.5:0)))*.7:0);m.legs.forEach(l=>l.userData.q.rotation.z=run?-(1-Math.cos(l.rotation.z*2+1))*.6:0);m.root.position.y=run?Math.abs(Math.sin(ph))*.15:0;m.spin.forEach(p=>p.rotation.z=e*4)});
 if(sk&&!sk.done&&e>=sk.at){sk.done=true;const m=ms[1],au=new THREE.Mesh(new THREE.SphereGeometry(2,16,12),new THREE.MeshBasicMaterial({color:o.c,transparent:true,opacity:.3,depthWrite:false}));au.position.y=1.2;m.root.add(au);const c=document.createElement("div");c.className="cut";c.innerHTML=`<small>${o.n} 固有スキル発動</small><b>${sk.q[2]}</b><small>${sk.q[3]}</small>`;c.style.borderColor=o.c;out.appendChild(c);setTimeout(()=>{c.remove();m.root.remove(au)},2200)}
 const mid=wait?last:slug?lead:(lead+last)/2,d=slug?7:7+(lead-last)*.8;cam.position.set(mid+3,3.2+d*.15,d+2);cam.lookAt(mid,1.2,0);R3.render(sc,cam);
-if(wait)$("wt").textContent=`ナメクジの到着まで あと${Math.floor((SLUG-t-(now-wt0)/1000)/3600)}時間${Math.floor((SLUG-t-(now-wt0)/1000)%3600/60)}分${Math.floor((SLUG-t-(now-wt0)/1000)%60)}秒`;
 if(e<end+.6||wait){raf=requestAnimationFrame(step);return}
 if(!slug){finish(t,s,o);return}
 if(!asked){asked=true;const pop=document.createElement("div");pop.className="cut pop";pop.innerHTML='<b>ナメクジを待ちますか？</b><button>待つ</button><button class="go">先に進む</button>';out.appendChild(pop);const[w_,nx]=pop.querySelectorAll("button");
 nx.onclick=()=>{pop.remove();finish(t,s,o)};
-w_.onclick=()=>{wait=true;wt0=performance.now();pop.remove();$("res").innerHTML='<div class="box">バナナナメクジ「お気になさらず」<p class="n" id="wt"></p><button class="go" id="nx">結果を見る</button></div>';$("nx").onclick=()=>{cancelAnimationFrame(raf);wait=false;finish(t,s,o)};raf=requestAnimationFrame(step)}}};
+w_.onclick=()=>{wait=true;wt0=performance.now();pop.remove();$("res").innerHTML='<div class="box">バナナナメクジ「お気になさらず」<button class="go" id="nx">結果を見る</button></div>';$("nx").onclick=()=>{cancelAnimationFrame(raf);wait=false;finish(t,s,o)};raf=requestAnimationFrame(step)}}};
 raf=requestAnimationFrame(step);
 }
 function finish(t,s,o){
@@ -242,7 +244,7 @@ $("t").oninput=()=>V=false;
 let a=null,z=null;const v=$("v");
 $("f").onchange=e=>{const f=e.target.files[0];if(!f)return;a=z=null;$("t").value="";$("race").innerHTML="";$("vm").textContent="";
 v.onerror=()=>$("am").textContent=`この動画は読み込めませんでした（エラー${v.error?v.error.code:"?"}・${f.type||"形式不明"}・${(f.size/1e6).toFixed(1)}MB）`;
-v.onloadedmetadata=()=>{$("an").disabled=false;$("an").onclick=async()=>{$("an").disabled=true;await auto(f);$("an").disabled=false};$("am").textContent="2本の線を地面の線に合わせて「この線で判定する」を押してください。"};
+v.onloadedmetadata=()=>auto(f);
 H=null;$("am").textContent="動画を読み込み中です…";v.src=URL.createObjectURL(f);v.load();$("manual").open=true};
 const seek=p=>new Promise((ok,ng)=>{const id=setTimeout(ng,8000);v.onseeked=()=>{clearTimeout(id);ok()};v.currentTime=p});
 let TR=[];
@@ -257,6 +259,7 @@ try{am.textContent="✅ AI確認OK。合図の音を探しています…";
 const ac=new (window.AudioContext||window.webkitAudioContext)();const buf=await Promise.race([ac.decodeAudioData(await f.arrayBuffer()),new Promise((ok,ng)=>setTimeout(ng,20000))]);ac.close();
 const d=buf.getChannelData(0);let max=0;for(const x of d)if(Math.abs(x)>max)max=Math.abs(x);if(max<.05)throw 0;
 const st=d.findIndex(x=>Math.abs(x)>max*.6)/buf.sampleRate;
+if($("pan").checked){a=st;z=null;am.textContent="✅ AI確認OK。合図の音を見つけました。胴体がゴールを通る瞬間で止めて「ここがゴール」を押してください。";$("manual").open=true;return}
 am.textContent="走り出しを確認中…";const mv=await move(st,$("rs").value/100);
 am.textContent="ゴールの瞬間を確認中…";const end=await goal(st,$("rg").value/100);if(end==null||v.src!=url)throw 0;
 a=st;z=end;V=true;$("t").value=(z-a).toFixed(2);
@@ -271,13 +274,26 @@ $("m2").onclick=()=>{z=v.currentTime;mark()};
 let sw0=null,swid;
 $("sw").onclick=()=>{const b=$("sw");if(sw0==null){sw0=performance.now();swid=setInterval(()=>b.textContent="ゴールで押す "+((performance.now()-sw0)/1000).toFixed(2)+"秒",50)}else{clearInterval(swid);const t=(performance.now()-sw0)/1000;sw0=null;b.textContent="⏱ ストップウォッチ開始";V=false;$("t").value=t.toFixed(2);$("s").value="";go()}};
 const LANG=(()=>{try{return localStorage.getItem("lang")||(navigator.language.startsWith("ja")?"ja":"en")}catch(e){return"ja"}})();
-const DICT=[["撮り方：コースの真横にiPhoneを固定し、スタート線とゴール線の両方を画面に入れます。カメラのそばで笛か手拍子を鳴らしてスタートします。","Fix your phone beside the course with both start and finish lines in view. Start with a loud whistle or clap."],["走るときは道路を避け、他の人が写らないように撮りましょう。記録はこのブラウザに保存されます。","Never run on roads or film other people. Records stay in this browser."],["動画で測った記録だけが載ります（手入力は対象外）。見本以外は、この端末の記録です。","Only video-measured records are listed. Non-sample records are from this device."],["最初はナメクジだけ。自己ベストのタイムまでの級が、まとめて解放されます。","Only the slug at first. Your best time unlocks every class up to it."],["まだ記録がありません。1回走ると、次からゴーストが現れます。","No record yet. Run once and your ghost appears."],["緑＝クリア、銅＝ Lv.1、銀＝ Lv.2、金＝ Lv.3","Green: cleared, bronze Lv.1, silver Lv.2, gold Lv.3"],["広告枠（広告サービスの審査後に設置）","Ad space"],["今までの最高記録での合格です","Based on your best time"],["ナメクジを待ちますか？","Wait for the slug?"],["50mスプリント対決","50m Sprint Battle"],["タイムの指定・手入力","Manual time entry"],["あなたのタイム(秒)","Your time (sec)"],["歩数(なくてもOK)","Steps (optional)"],["ストップウォッチ開始","Start stopwatch"],["スローロリス(本気)","Slow Loris (serious)"],["の自分と走ります。"," — race your ghost."],["ミツユビナマケモノ","Three-toed Sloth"],["ガラパゴスゾウガメ","Galapagos Tortoise"],["ハイイログリズリー","Grizzly Bear"],["動画を選んで対決","Pick a video to race"],["スタート線（緑）","Start line (green)"],["この線で判定する","Measure with these lines"],["緑＝クリア、銅＝","Green: cleared, bronze "],["クォーターホース","Quarter Horse"],["ゴール線（赤）","Finish line (red)"],["ここがスタート","Start here"],["この数字で対決","Race with this time"],["オーバーキル！","OVERKILL!"],["これまでの記録","History"],["まだありません","Nothing yet"],["LINEで送る","Send by LINE"],["その他・コピー","Share / Copy"],["お気になさらず","Please don't mind me"],["あなた（動画）","You (video)"],["バナナナメクジ","Banana Slug"],["プロングホーン","Pronghorn"],["固有スキル発動","Unique Skill!"],["−0.03秒","−0.03s"],["＋0.03秒","+0.03s"],["ここがゴール","Finish here"],["ゴールで押す","Tap at finish"],["手前：あなた","Front: You"],["スローロリス","Slow Loris"],["アフリカゾウ","African Elephant"],["ベストの自分","Your best"],["何秒でもOK","any time"],["挑戦する級","Choose your rival"],["ランキング","Ranking"],["自己ベスト","Personal best"],["閉じて戻る","Close"],["結果を見る","See result"],["宇宙の膨張","Cosmic Expansion"],["量子もつれ","Entanglement"],["ゴースト","Ghost"],["に勝利！"," beaten!"],["Xに投稿","Post on X"],["先に進む","Skip ahead"],["ハヤサル","Swift Monkey"],["ダチョウ","Ostrich"],["チーター","Cheetah"],["強化ヒト","Enhanced Human"],["レーザー","Laser"],["タキオン","Tachyon"],["ナメクジ"," Slug"],["対戦相手","Opponent"],["バッジ","Badges"],["(差 ","(gap "],["合格！"," cleared!"],["レベル"," Lv."],["クリア","Cleared"],["未獲得","Locked"],["タイム","Time"],["ピッチ","Cadence"],["歩/秒","steps/s"],["あなた","You"],["コアラ","Koala"],["重力波","Gravity Wave"],["日本語","日本語"],["挑戦","Challenge"],["奥：","Back: "],["勝ち","You win"],["負け","You lose"],["歩数","Steps"],["待つ","Wait"],["見本","Sample "],["光速","Light Speed"],["思考","Thought"],["時間","Time"],["位","."]];
+const DICT=[["撮り方：ゴールの真横に立ち、走者を追いかけて撮ります。笛か手拍子で合図し、胴体がゴールを通る瞬間で「ここがゴール」を押します。","Stand beside the finish and follow the runner. Start with a whistle or clap, then tap “Finish here” when the torso crosses the line."],["走るときは道路を避け、他の人が写らないように撮りましょう。記録はこのブラウザに保存されます。","Never run on roads or film other people. Records stay in this browser."],["動画で測った記録だけが載ります（手入力は対象外）。見本以外は、この端末の記録です。","Only video-measured records are listed. Non-sample records are from this device."],["最初はナメクジだけ。自己ベストのタイムまでの級が、まとめて解放されます。","Only the slug at first. Your best time unlocks every class up to it."],["まだ記録がありません。1回走ると、次からゴーストが現れます。","No record yet. Run once and your ghost appears."],["緑＝クリア、銅＝ Lv.1、銀＝ Lv.2、金＝ Lv.3","Green: cleared, bronze Lv.1, silver Lv.2, gold Lv.3"],["広告枠（広告サービスの審査後に設置）","Ad space"],["今までの最高記録での合格です","Based on your best time"],["ナメクジを待ちますか？","Wait for the slug?"],["50mスプリント対決","50m Sprint Battle"],["タイムの指定・手入力","Manual time entry"],["あなたのタイム(秒)","Your time (sec)"],["歩数(なくてもOK)","Steps (optional)"],["ストップウォッチ開始","Start stopwatch"],["スローロリス(本気)","Slow Loris (serious)"],["の自分と走ります。"," — race your ghost."],["ミツユビナマケモノ","Three-toed Sloth"],["ガラパゴスゾウガメ","Galapagos Tortoise"],["ハイイログリズリー","Grizzly Bear"],["動画を選んで対決","Pick a video to race"],["スタート線（緑）","Start line (green)"],["この線で判定する","Measure with these lines"],["緑＝クリア、銅＝","Green: cleared, bronze "],["クォーターホース","Quarter Horse"],["ゴール線（赤）","Finish line (red)"],["ここがスタート","Start here"],["この数字で対決","Race with this time"],["オーバーキル！","OVERKILL!"],["これまでの記録","History"],["まだありません","Nothing yet"],["LINEで送る","Send by LINE"],["その他・コピー","Share / Copy"],["お気になさらず","Please don't mind me"],["あなた（動画）","You (video)"],["バナナナメクジ","Banana Slug"],["プロングホーン","Pronghorn"],["固有スキル発動","Unique Skill!"],["−0.03秒","−0.03s"],["＋0.03秒","+0.03s"],["ここがゴール","Finish here"],["ゴールで押す","Tap at finish"],["手前：あなた","Front: You"],["スローロリス","Slow Loris"],["アフリカゾウ","African Elephant"],["ベストの自分","Your best"],["何秒でもOK","any time"],["挑戦する級","Choose your rival"],["ランキング","Ranking"],["自己ベスト","Personal best"],["閉じて戻る","Close"],["結果を見る","See result"],["宇宙の膨張","Cosmic Expansion"],["量子もつれ","Entanglement"],["ゴースト","Ghost"],["に勝利！"," beaten!"],["Xに投稿","Post on X"],["先に進む","Skip ahead"],["ハヤサル","Swift Monkey"],["ダチョウ","Ostrich"],["チーター","Cheetah"],["強化ヒト","Enhanced Human"],["レーザー","Laser"],["タキオン","Tachyon"],["ナメクジ"," Slug"],["対戦相手","Opponent"],["バッジ","Badges"],["(差 ","(gap "],["合格！"," cleared!"],["レベル"," Lv."],["クリア","Cleared"],["未獲得","Locked"],["タイム","Time"],["ピッチ","Cadence"],["歩/秒","steps/s"],["あなた","You"],["コアラ","Koala"],["重力波","Gravity Wave"],["日本語","日本語"],["挑戦","Challenge"],["奥：","Back: "],["勝ち","You win"],["負け","You lose"],["歩数","Steps"],["待つ","Wait"],["見本","Sample "],["光速","Light Speed"],["思考","Thought"],["時間","Time"],["位","."]];
 if(LANG=="en"){SAY.forEach(x=>{x[0]="Too easy!";x[1]="You got me!";x[2]="Secret Move";x[3]=""});OVER.forEach(x=>{x[0]="Wait up!";x[1]="I can't even see you!";x[2]="Teach me your ways!"})}
 const tr=s=>{for(const[a,b]of DICT)s=s.split(a).join(b);return s.replace(/銀＝/g,"silver ").replace(/金＝/g,"gold ").replace(/([\d.]+)級/g,"Class $1").replace(/級/g," class").replace(/秒/g,"s").replace(/時間/g,"h ").replace(/分/g,"m ").replace(/あと/g,"ETA ").replace(/の到着まで/g,": ").replace(/歩/g," steps").replace(/「/g,': “').replace(/」/g,"”")};
 function trans(n){if(n.nodeType==3){if(n.parentNode&&/SCRIPT|STYLE/.test(n.parentNode.nodeName))return;if(n.parentNode&&n.parentNode.id=="lang")return;const t=tr(n.data);if(t!=n.data)n.data=t}else n.childNodes.forEach(trans)}
 if(LANG=="en"){document.documentElement.lang="en";trans(document.body);new MutationObserver(ms=>ms.forEach(m=>m.type=="characterData"?trans(m.target):m.addedNodes.forEach(trans))).observe(document.body,{childList:true,subtree:true,characterData:true})}
 $("lang").textContent=LANG=="en"?"日本語":"English";$("lang").onclick=()=>{try{localStorage.setItem("lang",LANG=="en"?"ja":"en");location.reload()}catch(e){}};
-$("help").innerHTML=LANG=="en"?"<summary>How to play / Privacy</summary><p>Film a 50m run from the side, set the two lines and tap Measure, or type a time. Beat rivals to earn badges. Times are estimates.</p><p>Videos are analyzed on your device and are not uploaded. Records are stored in this browser. Program libraries and the AI model are downloaded from external servers (cdnjs, jsDelivr, Google). When ads are added, ad providers may use cookies.</p>":"<summary>遊び方・プライバシー</summary><p>50m走を真横から撮り、2本の線を合わせて判定するか、タイムを入力します。相手に勝つとバッジがもらえます。タイムは目安です。</p><p>動画は端末の中で解析し、送信しません。記録はこのブラウザに保存します。プログラムとAIのデータは外部サーバー（cdnjs、jsDelivr、Google）から読み込みます。広告を設置した後は、広告会社がCookieを使うことがあります。</p>";
+$("help").innerHTML=LANG=="en"?"<summary>How to play / Privacy</summary><p>Film a 50m run from the side, mark the finish moment, or type a time. Beat rivals to earn badges. Times are estimates.</p><p>Videos are analyzed on your device and are not uploaded. Records are stored in this browser. Program libraries and the AI model are downloaded from external servers (cdnjs, jsDelivr, Google). When ads are added, ad providers may use cookies.</p>":"<summary>遊び方・プライバシー</summary><p>50m走を真横から撮り、ゴールの瞬間を指定するか、タイムを入力します。相手に勝つとバッジがもらえます。タイムは目安です。</p><p>動画は端末の中で解析し、送信しません。記録はこのブラウザに保存します。プログラムとAIのデータは外部サーバー（cdnjs、jsDelivr、Google）から読み込みます。広告を設置した後は、広告会社がCookieを使うことがあります。</p>";
+{const en=LANG=="en",P=(x,y,c)=>`<g transform="translate(${x} ${y})" stroke="${c}" stroke-width="6" fill="none" stroke-linecap="round"><circle cx="4" cy="-32" r="8" fill="${c}" stroke="none"/><path d="M2-20L-2 2L12 14L9 30M-2 2L-18 12L-30 10M1-14L16-8L26-18M1-14L-13-8L-18 2"/></g>`,
+pic=(b)=>`<svg viewBox="0 0 300 120" style="width:100%;background:#9fd8ff;border-radius:8px"><rect y="78" width="300" height="42" fill="#b4472f"/>${b}</svg>`,
+cam=(x,y)=>`<rect x="${x}" y="${y}" width="46" height="28" rx="5" fill="#14231f"/><circle cx="${x+23}" cy="${y+14}" r="8" fill="#ffd23f"/>`,
+S=[[en?"1. Stand beside the finish and follow the runner. Start with a whistle.":"1. ゴールの真横から走者を追って撮る。笛や声でスタート！",pic(P(70,70,"#1976d2")+'<path d="M245 40V120" stroke="#fff" stroke-width="5"/>'+cam(222,88)+'<path d="M218 92L105 68" stroke="#14231f" stroke-width="2" stroke-dasharray="6 5"/>')],
+[en?"2. Pick the video. When the body crosses the goal, tap “Finish here”.":"2. 動画を選ぶ。胴体がゴールを通る瞬間で「ここがゴール」",pic('<path d="M150 0V120" stroke="#fff" stroke-width="5"/>'+P(150,68,"#1976d2")+'<circle cx="149" cy="60" r="16" fill="none" stroke="#ffd23f" stroke-width="4"/><rect x="190" y="82" width="100" height="28" rx="8" fill="#ffd23f"/><text x="240" y="101" text-anchor="middle" font-size="14" font-weight="800" fill="#14231f">'+(en?"Finish here":"ここがゴール")+'</text>')],
+[en?"3. Race 3D rivals and collect badges!":"3. 3Dキャラと対決して、バッジを集めよう！",pic(P(190,68,"#1976d2")+'<ellipse cx="80" cy="96" rx="34" ry="11" fill="#f4d738"/><circle cx="108" cy="86" r="12" fill="#f4d738"/><circle cx="260" cy="35" r="22" fill="#ffc400" stroke="#b57900" stroke-width="4"/><text x="260" y="43" text-anchor="middle" font-size="22" fill="#fff">★</text>')]];
+const box=document.createElement("div");box.id="howto";box.hidden=true;
+box.innerHTML=`<div><h2>${en?"How to play":"遊び方"}</h2>${S.map(s=>`<p>${s[0]}</p>${s[1]}`).join("")}<p class="n">${en?"You can also just type your time. Never run on roads.":"タイムの手入力でも遊べます。道路では走らないでください。"}</p><button class="go">${en?"Start":"はじめる"}</button></div>`;
+document.body.appendChild(box);
+const btn=document.createElement("button");btn.textContent=en?"❓ Help":"❓ 遊び方";btn.style.cssText="float:right;font-size:.8rem;padding:4px 8px;margin-right:6px";$("lang").after(btn);
+btn.onclick=()=>{box.hidden=false;box.scrollTop=0};
+box.querySelector("button").onclick=()=>{box.hidden=true;try{localStorage.setItem("howto","1")}catch(e){}};
+try{box.hidden=!!localStorage.getItem("howto")}catch(e){box.hidden=false}}
 draw();
 </script><script async src="https://adm.shinobi.jp/st/auto.js" data-admax-id="b2980ae9ca070f6025bc5ef93c604835"></script>
 </body></html>
